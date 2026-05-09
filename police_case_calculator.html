@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบคำนวณคดี</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Kanit', sans-serif;
+  background: radial-gradient(circle at top, #1a1a2e, #0f172a);
+  color: #f1f5f9;
+  min-height: 100vh;
+  padding: 20px;
+}
+.container { max-width: 900px; margin: auto; }
+h1 { font-size: 22px; font-weight: 500; text-align: center; margin-bottom: 1.5rem; }
+
+.card {
+  background: rgba(255,255,255,0.05);
+  border: 0.5px solid rgba(255,255,255,0.1);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+.card-title { font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
+
+select, input[type="number"], input[type="text"] {
+  height: 36px; padding: 0 10px;
+  border-radius: 8px;
+  border: 0.5px solid rgba(255,255,255,0.15);
+  background: #1e293b;
+  color: #f1f5f9;
+  font-size: 13px;
+  font-family: 'Kanit', sans-serif;
+  width: 100%;
+}
+select:focus, input:focus { outline: 2px solid #3b82f6; }
+
+button {
+  height: 36px; padding: 0 14px;
+  border-radius: 8px;
+  border: 0.5px solid rgba(255,255,255,0.15);
+  background: #1e293b;
+  color: #f1f5f9;
+  font-size: 13px;
+  font-family: 'Kanit', sans-serif;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+button:hover { background: #334155; }
+button:active { transform: scale(0.98); }
+.btn-primary { background: #1d4ed8; border-color: #3b82f6; }
+.btn-primary:hover { background: #2563eb; }
+.btn-danger { background: #7f1d1d; border-color: #ef4444; color: #fca5a5; }
+.btn-danger:hover { background: #991b1b; }
+.btn-success { background: #14532d; border-color: #22c55e; color: #86efac; }
+.btn-success:hover { background: #166534; }
+.btn-warn { background: #78350f; border-color: #f59e0b; color: #fcd34d; }
+.btn-warn:hover { background: #92400e; }
+.btn-purple { background: #3b0764; border-color: #a855f7; color: #d8b4fe; }
+.btn-purple:hover { background: #4c1d95; }
+
+.tag {
+  display: inline-flex; align-items: center;
+  padding: 4px 14px; border-radius: 99px;
+  font-size: 13px; cursor: pointer; border: 0.5px solid;
+  transition: all 0.15s; user-select: none;
+}
+.tag.active { background: #1d4ed8; color: #bfdbfe; border-color: #3b82f6; }
+.tag:not(.active) { background: #1e293b; color: #94a3b8; border-color: rgba(255,255,255,0.1); }
+.tag:hover:not(.active) { background: #334155; }
+
+.case-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.custom-fields { display: none; gap: 6px; flex-wrap: wrap; }
+
+.result-item {
+  display: flex; justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 0.5px solid rgba(255,255,255,0.07);
+  font-size: 13px;
+}
+.result-item:last-child { border-bottom: none; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 16px; border-radius: 8px;
+  font-size: 14px; font-weight: 500;
+}
+.badge-blue  { background: rgba(29,78,216,0.3);   color: #93c5fd; }
+.badge-green { background: rgba(20,83,45,0.4);    color: #86efac; }
+.badge-red   { background: rgba(127,29,29,0.4);   color: #fca5a5; }
+
+#copyText {
+  width: 100%; height: 110px; margin-top: 12px;
+  padding: 10px; border-radius: 8px;
+  border: 0.5px solid rgba(255,255,255,0.1);
+  background: #020617; color: #4ade80;
+  font-size: 12px; font-family: monospace; resize: vertical;
+}
+
+.history-item {
+  background: rgba(255,255,255,0.04);
+  border: 0.5px solid rgba(255,255,255,0.08);
+  border-radius: 8px; padding: 8px 12px;
+  display: flex; justify-content: space-between;
+  align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.history-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+/* ── DB Editor Modal ── */
+.modal-bg {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.modal-bg.show { opacity: 1; pointer-events: all; }
+.modal {
+  background: #0f172a;
+  border: 0.5px solid rgba(255,255,255,0.12);
+  border-radius: 16px;
+  width: min(780px, 96vw);
+  max-height: 88vh;
+  display: flex; flex-direction: column;
+  transform: translateY(16px) scale(0.97);
+  transition: transform 0.2s, opacity 0.2s;
+  opacity: 0;
+}
+.modal-bg.show .modal { transform: translateY(0) scale(1); opacity: 1; }
+.modal-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 1rem 1.25rem;
+  border-bottom: 0.5px solid rgba(255,255,255,0.08);
+  flex-shrink: 0;
+}
+.modal-body { overflow-y: auto; padding: 1rem 1.25rem; flex: 1; }
+.modal-footer {
+  padding: 0.75rem 1.25rem;
+  border-top: 0.5px solid rgba(255,255,255,0.08);
+  display: flex; gap: 8px; flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+/* DB table */
+.db-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.db-table th {
+  text-align: left; padding: 6px 8px;
+  color: #64748b; font-weight: 400;
+  border-bottom: 0.5px solid rgba(255,255,255,0.08);
+}
+.db-table td { padding: 5px 4px; vertical-align: middle; }
+.db-table tr:hover td { background: rgba(255,255,255,0.03); }
+.db-table input[type="text"],
+.db-table input[type="number"] {
+  height: 30px; font-size: 12px; padding: 0 8px;
+}
+.db-table select { height: 30px; font-size: 12px; }
+.tier-badge {
+  font-size: 11px; padding: 2px 8px; border-radius: 99px;
+  background: rgba(168,85,247,0.15); color: #d8b4fe;
+  border: 0.5px solid rgba(168,85,247,0.3);
+  white-space: nowrap;
+}
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; margin-bottom: 1rem; }
+.tab {
+  padding: 6px 16px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  border: 0.5px solid rgba(255,255,255,0.1);
+  background: #1e293b; color: #94a3b8;
+  transition: all 0.15s;
+}
+.tab.active { background: #1d4ed8; color: #bfdbfe; border-color: #3b82f6; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.tier-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px; }
+.tier-row input { width: 100px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>ระบบคำนวณคดี</h1>
+
+<!-- Multipliers -->
+<div class="card">
+  <div class="card-title">ตัวคูณเวลา</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;" id="multiBtns">
+    <span class="tag active" data-m="1" onclick="setM(this,'multi')">x1</span>
+    <span class="tag" data-m="2" onclick="setM(this,'multi')">x2</span>
+    <span class="tag" data-m="4" onclick="setM(this,'multi')">x4</span>
+  </div>
+  <div class="card-title" style="margin-top:12px;">ค่าปรับ</div>
+  <div style="display:flex;gap:8px;" id="fineBtns">
+    <span class="tag active" data-m="1" onclick="setM(this,'fine')">ปกติ</span>
+    <span class="tag" data-m="2" onclick="setM(this,'fine')">x2</span>
+  </div>
+</div>
+
+<!-- Case builder -->
+<div class="card">
+  <div id="caseList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button data-sound-handled="1" onclick="playSound('add');addCase()">+ เพิ่มคดี</button>
+    <button class="btn-primary" data-sound-handled="1" onclick="calculate()">คำนวณ (Enter)</button>
+    <button class="btn-warn" data-sound-handled="1" onclick="resetAll()">Reset</button>
+    <button class="btn-purple" style="margin-left:auto;" onclick="openEditor()">✏️ จัดการคดี</button>
+  </div>
+</div>
+
+<!-- Result -->
+<div id="resultBox" style="display:none;" class="card">
+  <div style="font-size:14px;font-weight:500;margin-bottom:10px;">ผลการคำนวณ</div>
+  <div id="resultContent"></div>
+  <textarea id="copyText"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+    <button class="btn-success" data-sound-handled="1" onclick="doCopy(this)">คัดลอก</button>
+    <button onclick="saveToHistory(this)">บันทึกคดี</button>
+  </div>
+</div>
+
+<!-- History -->
+<div class="card">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+    <span style="font-size:14px;font-weight:500;">ประวัติคดี</span>
+    <button style="height:28px;padding:0 10px;font-size:12px;margin-left:auto;" class="btn-danger" onclick="clearHistory()">ล้างทั้งหมด</button>
+  </div>
+  <div id="historyList" style="display:flex;flex-direction:column;gap:8px;">
+    <span style="color:#475569;font-size:13px;">ยังไม่มีประวัติ</span>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<!-- ═══════════════ DB EDITOR MODAL ═══════════════ -->
+<div class="modal-bg" id="editorModal" onclick="maybeCloseEditor(event)">
+<div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-header">
+    <span style="font-size:15px;font-weight:500;">✏️ จัดการประเภทคดี</span>
+    <button style="margin-left:auto;width:32px;padding:0;" onclick="closeEditor()">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('simple')">คดีปกติ</div>
+      <div class="tab" onclick="switchTab('tiered')">คดี Tier (ยา/สารสกัด)</div>
+      <div class="tab" onclick="switchTab('new')">+ เพิ่มคดีใหม่</div>
+    </div>
+
+    <!-- Tab: Simple cases -->
+    <div class="tab-panel active" id="tab-simple">
+      <table class="db-table">
+        <thead><tr>
+          <th>ชื่อคดี</th><th style="width:110px;">นาที/หน่วย</th>
+          <th style="width:120px;">ค่าปรับ/หน่วย</th><th style="width:80px;">คง fixed</th><th style="width:40px;"></th>
+        </tr></thead>
+        <tbody id="simpleRows"></tbody>
+      </table>
+    </div>
+
+    <!-- Tab: Tiered cases -->
+    <div class="tab-panel" id="tab-tiered">
+      <div id="tieredRows"></div>
+    </div>
+
+    <!-- Tab: Add new -->
+    <div class="tab-panel" id="tab-new">
+      <div style="display:flex;flex-direction:column;gap:14px;max-width:460px;">
+        <div>
+          <div class="card-title">ชื่อคดี (ภาษาไทย)</div>
+          <input type="text" id="new-name" placeholder="เช่น อาวุธปืน">
+        </div>
+        <div>
+          <div class="card-title">Key (ภาษาอังกฤษ ไม่มีช่องว่าง)</div>
+          <input type="text" id="new-key" placeholder="เช่น gun">
+        </div>
+        <div style="display:flex;gap:10px;">
+          <div style="flex:1;">
+            <div class="card-title">นาที/หน่วย</div>
+            <input type="number" id="new-min" placeholder="0">
+          </div>
+          <div style="flex:1;">
+            <div class="card-title">ค่าปรับ/หน่วย</div>
+            <input type="number" id="new-fine" placeholder="0">
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" id="new-fixed" style="width:16px;height:16px;">
+          <label for="new-fixed" style="font-size:13px;color:#94a3b8;">Fixed (จำนวนไม่คูณ — เช่น ปล้น, สุ่มเสี่ยง)</label>
+        </div>
+        <button class="btn-success" style="width:fit-content;" onclick="addNewCase()">เพิ่มคดีนี้</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn-success" onclick="saveDB()">💾 บันทึก &amp; ดาวน์โหลด HTML</button>
+    <button onclick="closeEditor()">ยกเลิก</button>
+    <span style="font-size:12px;color:#64748b;align-self:center;margin-left:4px;">ดาวน์โหลดไฟล์ใหม่ที่มีข้อมูลคดีฝังอยู่</span>
+  </div>
+</div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   CASE DATABASE
+   ชนิด simple  : { name, minPerUnit, finePerUnit, fixed? }
+   ชนิด tiered  : { name, tiers:[{max,m,f}] }
+═══════════════════════════════════════════ */
+let CASE_DB = [
+  { key:'cement',        name:'ปูน',                   type:'simple', minPerUnit:10,  finePerUnit:500 },
+  { key:'oil',           name:'น้ำมัน',                 type:'simple', minPerUnit:10,  finePerUnit:500 },
+  { key:'escape',        name:'หลบหนี',                 type:'simple', minPerUnit:10,  finePerUnit:2000 },
+  { key:'acrylic',       name:'อะคริลิค',               type:'simple', minPerUnit:10,  finePerUnit:500 },
+  { key:'sell_drug',     name:'ขายยา',                  type:'simple', minPerUnit:10,  finePerUnit:300 },
+  { key:'redmoney',      name:'เงินแดง',                type:'simple', minPerUnit:0,   finePerUnit:3, redmoney:true },
+  { key:'robbery_small', name:'ปล้น',                   type:'simple', minPerUnit:20,  finePerUnit:5000, fixed:true },
+  { key:'robbery_big',   name:'ปล้นหนัก',              type:'simple', minPerUnit:40,  finePerUnit:10000, fixed:true },
+  { key:'risk',          name:'สุ่มเสี่ยง',             type:'simple', minPerUnit:0,   finePerUnit:2000, fixed:true },
+  { key:'weed',          name:'กัญชา',                  type:'tiered',
+    tiers:[{max:25,m:60,f:5000},{max:50,m:120,f:10000},{max:100,m:180,f:15000}] },
+  { key:'cocaine',       name:'โคเคน',                  type:'tiered',
+    tiers:[{max:25,m:60,f:5000},{max:50,m:120,f:10000},{max:100,m:180,f:15000}] },
+  { key:'weed_sell',     name:'กัญชาพร้อมขาย',          type:'tiered',
+    tiers:[{max:25,m:60,f:7000},{max:50,m:120,f:15000}] },
+  { key:'cocaine_sell',  name:'โคเคนพร้อมขาย',          type:'tiered',
+    tiers:[{max:25,m:60,f:7000},{max:50,m:120,f:15000}] },
+  { key:'extract',       name:'สารสกัด',                type:'tiered',
+    tiers:[{max:5,m:60,f:7000}] },
+];
+
+/* ═══════════ AUDIO ═══════════ */
+let multiplier = 1, fineMultiplier = 1;
+let lastResult = null;
+let audioCtx = null;
+
+function getAudioCtx(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  return audioCtx;
+}
+function playSound(type){
+  try{
+    const ctx=getAudioCtx(), t=ctx.currentTime;
+    if(type==='calc'){
+      [0,0.13].forEach((d,i)=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);o.type='sine';
+        o.frequency.setValueAtTime(i?720:520,t+d);
+        g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(0.18,t+d+0.01);
+        g.gain.exponentialRampToValueAtTime(0.001,t+d+0.18);
+        o.start(t+d);o.stop(t+d+0.22);
+      });
+    } else if(type==='copy'){
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='sine';
+      o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(600,t+0.1);
+      g.gain.setValueAtTime(0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.13);
+      o.start(t);o.stop(t+0.15);
+    } else if(type==='add'){
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='triangle';
+      o.frequency.setValueAtTime(400,t);o.frequency.exponentialRampToValueAtTime(560,t+0.07);
+      g.gain.setValueAtTime(0.14,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.1);
+      o.start(t);o.stop(t+0.12);
+    } else if(type==='reset'){
+      [0,0.09,0.18].forEach((d,i)=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);o.type='sine';
+        o.frequency.setValueAtTime([520,400,300][i],t+d);
+        g.gain.setValueAtTime(0.12,t+d);g.gain.exponentialRampToValueAtTime(0.001,t+d+0.1);
+        o.start(t+d);o.stop(t+d+0.12);
+      });
+    } else if(type==='click'){
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='square';
+      o.frequency.setValueAtTime(220,t);
+      g.gain.setValueAtTime(0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.05);
+      o.start(t);o.stop(t+0.06);
+    }
+  }catch(e){}
+}
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('button,.tag');
+  if(!btn||btn.getAttribute('data-sound-handled')) return;
+  playSound('click');
+},true);
+
+/* ═══════════ MULTIPLIER ═══════════ */
+function setM(el,type){
+  const grp=type==='multi'?'multiBtns':'fineBtns';
+  document.getElementById(grp).querySelectorAll('.tag').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  if(type==='multi') multiplier=parseFloat(el.dataset.m);
+  else fineMultiplier=parseFloat(el.dataset.m);
+}
+
+/* ═══════════ CASE OPTIONS from DB ═══════════ */
+function buildOptions(){
+  return CASE_DB.map(c=>`<option value="${c.key}">${c.name}</option>`).join('');
+}
+
+/* ═══════════ CASE ROW UI ═══════════ */
+function addCase(){
+  const row=document.createElement('div');
+  row.className='case-row';
+  row.innerHTML=`
+    <div style="flex:2;min-width:140px;"><select onchange="toggleCustom(this)">${buildOptions()}<option value="__custom__">กำหนดเอง</option></select></div>
+    <div style="width:72px;"><input type="number" value="1" min="1"></div>
+    <div class="custom-fields" style="flex:2;min-width:220px;gap:6px;">
+      <input type="text" placeholder="ชื่อคดี" class="cf-name" style="flex:1;">
+      <input type="number" placeholder="นาที/หน่วย" class="cf-min" style="width:110px;">
+      <input type="number" placeholder="ค่าปรับ/หน่วย" class="cf-fine" style="width:120px;">
+    </div>
+    <button class="btn-danger" style="width:36px;padding:0;flex-shrink:0;" onclick="this.closest('.case-row').remove()">✕</button>`;
+  document.getElementById('caseList').appendChild(row);
+}
+function toggleCustom(sel){
+  const cf=sel.closest('.case-row').querySelector('.custom-fields');
+  cf.style.display=sel.value==='__custom__'?'flex':'none';
+}
+
+/* ═══════════ CALC ROW ═══════════ */
+function calcRow(row){
+  const type=row.querySelector('select').value;
+  const qty=parseFloat(row.querySelector('input[type="number"]').value)||0;
+  let m=0,f=0,name='';
+
+  if(type==='__custom__'){
+    name=row.querySelector('.cf-name').value||'คดีกำหนดเอง';
+    m=(parseFloat(row.querySelector('.cf-min').value)||0)*qty;
+    f=(parseFloat(row.querySelector('.cf-fine').value)||0)*qty;
+    return{name,qty,m,f,type};
+  }
+
+  const def=CASE_DB.find(c=>c.key===type);
+  if(!def) return{name:'???',qty,m:0,f:0,type};
+
+  name=def.name;
+  if(def.type==='simple'){
+    if(def.redmoney){
+      f=qty*def.finePerUnit; m=f/100;
+    } else if(def.fixed){
+      m=def.minPerUnit; f=def.finePerUnit;
+    } else {
+      m=def.minPerUnit*qty; f=def.finePerUnit*qty;
+    }
+  } else if(def.type==='tiered'){
+    const tier=def.tiers.find(t=>qty<=t.max)||def.tiers[def.tiers.length-1];
+    m=tier.m; f=tier.f;
+  }
+  return{name,qty,m,f,type};
+}
+
+/* ═══════════ CALCULATE ═══════════ */
+function calculate(){
+  playSound('calc');
+  const rows=document.querySelectorAll('#caseList .case-row');
+  if(!rows.length){alert('กรุณาเพิ่มคดีก่อน');return;}
+  let totalM=0,totalF=0,lines=[],items=[];
+  rows.forEach(row=>{
+    const r=calcRow(row);
+    totalM+=r.m; totalF+=r.f;
+    const def=CASE_DB.find(c=>c.key===r.type);
+    const isFixed=def&&def.fixed;
+    lines.push(isFixed?r.name:`${r.name} ${r.qty}`);
+    items.push({...r,isFixed});
+  });
+  totalM*=multiplier; totalF*=multiplier; totalF*=fineMultiplier;
+  const capped=totalM>180; if(capped) totalM=180;
+  const totalSec=Math.round(totalM*60);
+  const caseText=lines.join(', ');
+  const hasMulti=multiplier!==1||fineMultiplier!==1;
+  const multiParts=[];
+  if(multiplier!==1) multiParts.push(`ตัวคูณ: x${multiplier}`);
+  if(fineMultiplier!==1) multiParts.push(`ค่าปรับ x${fineMultiplier}`);
+  const multiLine=multiParts.join(' | ');
+  const copyLines=[];
+  if(hasMulti) copyLines.push(multiLine);
+  copyLines.push(`ผู้จับกุม: <@267274857299836928> <@717016632740020286>`);
+  copyLines.push(`ต้องโทษในคดี: ${caseText}`);
+  copyLines.push(`ปรับ : ${Math.round(totalF).toLocaleString()}`);
+  copyLines.push(`จำคุก: ${Math.round(totalM)} นาที`);
+  const copyText=copyLines.join('\n');
+  lastResult={items,totalM:Math.round(totalM),totalF:Math.round(totalF),totalSec,capped,multiLine,caseText,copyText,multiplier,fineMultiplier,time:new Date().toLocaleString('th-TH')};
+
+  let html=items.map(r=>`
+    <div class="result-item">
+      <span style="color:#94a3b8;">${r.name}${r.isFixed?'':' ('+r.qty+')'}</span>
+      <span>${Math.round(r.m)} นาที · ${Math.round(r.f).toLocaleString()} บาท</span>
+    </div>`).join('');
+  const secLabel=`<span style="font-size:12px;opacity:0.7;">(${totalSec.toLocaleString()} วินาที)</span>`;
+  const multiDisplay=hasMulti?`<span style="font-size:12px;color:#94a3b8;padding:4px 10px;background:rgba(255,255,255,0.05);border-radius:6px;">${multiLine}</span>`:'';
+  html+=`<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center;">
+    <span class="badge badge-blue">${Math.round(totalM)} นาที ${secLabel}${capped?' <span style="font-size:11px;opacity:0.75;">สูงสุด 180</span>':''}</span>
+    <span class="badge badge-green">${Math.round(totalF).toLocaleString()} บาท</span>
+    ${capped?'<span class="badge badge-red">เกิน 180 นาที</span>':''}
+    ${multiDisplay}
+  </div>`;
+  document.getElementById('resultContent').innerHTML=html;
+  document.getElementById('copyText').value=copyText;
+  document.getElementById('resultBox').style.display='block';
+  document.getElementById('resultBox').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ═══════════ COPY / HISTORY ═══════════ */
+function doCopy(btn){
+  playSound('copy');
+  const t=document.getElementById('copyText');
+  t.select();document.execCommand('copy');
+  btn.textContent='คัดลอกแล้ว';setTimeout(()=>btn.textContent='คัดลอก',1500);
+}
+function saveToHistory(btn){
+  if(!lastResult){alert('กรุณาคำนวณก่อน');return;}
+  let h=[];try{h=JSON.parse(localStorage.getItem('caseHistory')||'[]');}catch(e){}
+  h.unshift(lastResult);if(h.length>20)h=h.slice(0,20);
+  localStorage.setItem('caseHistory',JSON.stringify(h));renderHistory();
+  btn.textContent='บันทึกแล้ว';setTimeout(()=>btn.textContent='บันทึกคดี',1500);
+}
+function renderHistory(){
+  let h=[];try{h=JSON.parse(localStorage.getItem('caseHistory')||'[]');}catch(e){}
+  const el=document.getElementById('historyList');
+  if(!h.length){el.innerHTML='<span style="color:#475569;font-size:13px;">ยังไม่มีประวัติ</span>';return;}
+  el.innerHTML=h.map((r,i)=>`
+    <div class="history-item">
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.caseText}</div>
+        <div class="history-meta">${r.time} · ${r.totalM} นาที · ${r.totalF.toLocaleString()} บาท</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button style="height:28px;padding:0 10px;font-size:12px;" onclick="loadHistory(${i})">โหลด</button>
+        <button style="height:28px;padding:0 10px;font-size:12px;" data-sound-handled="1" class="btn-success" onclick="copyHistory(${i},this)">คัดลอก</button>
+        <button style="height:28px;padding:0 8px;font-size:12px;" class="btn-danger" onclick="delHistory(${i})">✕</button>
+      </div>
+    </div>`).join('');
+}
+function loadHistory(i){
+  let h=[];try{h=JSON.parse(localStorage.getItem('caseHistory')||'[]');}catch(e){}
+  if(!h[i])return;
+  document.getElementById('copyText').value=h[i].copyText;
+  document.getElementById('resultBox').style.display='block';
+  document.getElementById('resultBox').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function copyHistory(i,btn){
+  playSound('copy');
+  let h=[];try{h=JSON.parse(localStorage.getItem('caseHistory')||'[]');}catch(e){}
+  if(!h[i])return;
+  const ta=document.createElement('textarea');ta.value=h[i].copyText;
+  document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+  btn.textContent='คัดลอกแล้ว';setTimeout(()=>btn.textContent='คัดลอก',1500);
+}
+function delHistory(i){
+  let h=[];try{h=JSON.parse(localStorage.getItem('caseHistory')||'[]');}catch(e){}
+  h.splice(i,1);localStorage.setItem('caseHistory',JSON.stringify(h));renderHistory();
+}
+function clearHistory(){
+  if(!confirm('ล้างประวัติทั้งหมด?'))return;
+  localStorage.removeItem('caseHistory');renderHistory();
+}
+function resetAll(){
+  playSound('reset');
+  document.getElementById('caseList').innerHTML='';
+  multiplier=1;fineMultiplier=1;
+  document.querySelectorAll('#multiBtns .tag').forEach((t,i)=>t.classList.toggle('active',i===0));
+  document.querySelectorAll('#fineBtns .tag').forEach((t,i)=>t.classList.toggle('active',i===0));
+  document.getElementById('resultBox').style.display='none';
+  addCase();
+}
+
+/* ═══════════ DB EDITOR ═══════════ */
+function openEditor(){
+  renderSimpleRows();
+  renderTieredRows();
+  document.getElementById('editorModal').classList.add('show');
+}
+function closeEditor(){ document.getElementById('editorModal').classList.remove('show'); }
+function maybeCloseEditor(e){ if(e.target===document.getElementById('editorModal')) closeEditor(); }
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const names=['simple','tiered','new'];
+    t.classList.toggle('active', names[i]===name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+/* ── Simple rows ── */
+function renderSimpleRows(){
+  const simple=CASE_DB.filter(c=>c.type==='simple');
+  document.getElementById('simpleRows').innerHTML=simple.map((c,rawIdx)=>{
+    const idx=CASE_DB.indexOf(c);
+    return `<tr>
+      <td><input type="text" value="${c.name}" onchange="CASE_DB[${idx}].name=this.value"></td>
+      <td><input type="number" value="${c.minPerUnit}" onchange="CASE_DB[${idx}].minPerUnit=parseFloat(this.value)||0"></td>
+      <td><input type="number" value="${c.finePerUnit}" onchange="CASE_DB[${idx}].finePerUnit=parseFloat(this.value)||0"></td>
+      <td style="text-align:center;">
+        <input type="checkbox" ${c.fixed?'checked':''} onchange="CASE_DB[${idx}].fixed=this.checked" style="width:16px;height:16px;">
+      </td>
+      <td><button class="btn-danger" style="height:28px;width:28px;padding:0;font-size:12px;" onclick="removeCase(${idx})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── Tiered rows ── */
+function renderTieredRows(){
+  const tiered=CASE_DB.filter(c=>c.type==='tiered');
+  document.getElementById('tieredRows').innerHTML=tiered.map(c=>{
+    const idx=CASE_DB.indexOf(c);
+    const tierHTML=c.tiers.map((tier,ti)=>`
+      <div class="tier-row">
+        <span class="tier-badge">≤ <input type="number" value="${tier.max}" style="width:55px;display:inline-block;height:24px;font-size:12px;" onchange="CASE_DB[${idx}].tiers[${ti}].max=parseFloat(this.value)||0"> หน่วย</span>
+        <input type="number" value="${tier.m}" style="width:80px;" placeholder="นาที" onchange="CASE_DB[${idx}].tiers[${ti}].m=parseFloat(this.value)||0">
+        <span style="font-size:12px;color:#64748b;">นาที</span>
+        <input type="number" value="${tier.f}" style="width:90px;" placeholder="ค่าปรับ" onchange="CASE_DB[${idx}].tiers[${ti}].f=parseFloat(this.value)||0">
+        <span style="font-size:12px;color:#64748b;">บาท</span>
+        <button class="btn-danger" style="height:24px;width:24px;padding:0;font-size:11px;" onclick="removeTier(${idx},${ti})">✕</button>
+      </div>`).join('');
+    return `<div style="margin-bottom:18px;padding-bottom:14px;border-bottom:0.5px solid rgba(255,255,255,0.07);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <input type="text" value="${c.name}" style="width:200px;" onchange="CASE_DB[${idx}].name=this.value">
+        <button style="height:28px;padding:0 10px;font-size:12px;" onclick="addTier(${idx})">+ Tier</button>
+        <button class="btn-danger" style="height:28px;padding:0 10px;font-size:12px;margin-left:auto;" onclick="removeCase(${idx})">ลบคดีนี้</button>
+      </div>
+      ${tierHTML}
+    </div>`;
+  }).join('');
+}
+
+function addTier(idx){
+  const tiers=CASE_DB[idx].tiers;
+  const lastMax=tiers.length?tiers[tiers.length-1].max:0;
+  tiers.push({max:lastMax+25,m:0,f:0});
+  renderTieredRows();
+}
+function removeTier(idx,ti){
+  CASE_DB[idx].tiers.splice(ti,1);
+  renderTieredRows();
+}
+function removeCase(idx){
+  if(!confirm(`ลบ "${CASE_DB[idx].name}" ออกจากระบบ?`))return;
+  CASE_DB.splice(idx,1);
+  renderSimpleRows();
+  renderTieredRows();
+}
+
+/* ── Add new case ── */
+function addNewCase(){
+  const name=document.getElementById('new-name').value.trim();
+  const key=document.getElementById('new-key').value.trim().replace(/\s+/g,'_');
+  const min=parseFloat(document.getElementById('new-min').value)||0;
+  const fine=parseFloat(document.getElementById('new-fine').value)||0;
+  const fixed=document.getElementById('new-fixed').checked;
+  if(!name||!key){alert('กรอกชื่อและ key ให้ครบ');return;}
+  if(CASE_DB.find(c=>c.key===key)){alert(`key "${key}" มีอยู่แล้ว`);return;}
+  CASE_DB.push({key,name,type:'simple',minPerUnit:min,finePerUnit:fine,fixed});
+  document.getElementById('new-name').value='';
+  document.getElementById('new-key').value='';
+  document.getElementById('new-min').value='';
+  document.getElementById('new-fine').value='';
+  document.getElementById('new-fixed').checked=false;
+  renderSimpleRows();
+  switchTab('simple');
+  alert(`เพิ่ม "${name}" เรียบร้อย`);
+}
+
+/* ═══════════ EXPORT HTML WITH EMBEDDED DB ═══════════ */
+function saveDB(){
+  // อ่านไฟล์ HTML ปัจจุบัน แล้วแทน CASE_DB ด้วยข้อมูลใหม่
+  const dbJSON=JSON.stringify(CASE_DB,null,2);
+  // ดึง source code ของหน้านี้
+  const src=document.documentElement.outerHTML;
+  // แทน block ระหว่าง "let CASE_DB = [" ... "];" ด้วยข้อมูลใหม่
+  const newSrc=src.replace(
+    /let CASE_DB = \[[\s\S]*?\];/,
+    `let CASE_DB = ${dbJSON};`
+  );
+  const blob=new Blob([newSrc],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='police_case_calculator.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  closeEditor();
+}
+
+/* ═══════════ INIT ═══════════ */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&document.getElementById('editorModal').classList.contains('show')===false)
+    calculate();
+  if(e.key==='Escape') closeEditor();
+});
+addCase();
+renderHistory();
+</script>
+</body>
+</html>
